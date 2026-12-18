@@ -1,0 +1,36 @@
+version: 0.2
+
+# Environment variables ECR_REPO_NAME and CONTAINER_NAME are set on the CodeBuild project
+# by infra/pipeline.yml. AWS_DEFAULT_REGION is provided by CodeBuild.
+env:
+  variables:
+    BUILD_IMAGE: public.ecr.aws/docker/library/gradle:8.14-jdk21
+    RUNTIME_IMAGE: public.ecr.aws/docker/library/eclipse-temurin:21-jre-alpine
+
+phases:
+  pre_build:
+    commands:
+      - ACCOUNT_ID=$(echo "$CODEBUILD_BUILD_ARN" | cut -d: -f5)
+      - REGISTRY="${ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com"
+      - REPOSITORY_URI="${REGISTRY}/${ECR_REPO_NAME}"
+      - IMAGE_TAG=$(echo "${CODEBUILD_RESOLVED_SOURCE_VERSION:-$CODEBUILD_BUILD_NUMBER}" | cut -c1-12)
+      - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+  build:
+    commands:
+      - echo "Building ${REPOSITORY_URI}:${IMAGE_TAG}"
+      - >
+        docker build
+        --build-arg BUILD_IMAGE="$BUILD_IMAGE"
+        --build-arg RUNTIME_IMAGE="$RUNTIME_IMAGE"
+        -t "${REPOSITORY_URI}:${IMAGE_TAG}"
+        -t "${REPOSITORY_URI}:latest" .
+  post_build:
+    commands:
+      - docker push "${REPOSITORY_URI}:${IMAGE_TAG}"
+      - docker push "${REPOSITORY_URI}:latest"
+      - printf '[{"name":"%s","imageUri":"%s"}]' "$CONTAINER_NAME" "${REPOSITORY_URI}:${IMAGE_TAG}" > imagedefinitions.json
+      - cat imagedefinitions.json
+
+artifacts:
+  files:
+    - imagedefinitions.json
