@@ -18,11 +18,11 @@ RUN gradle build --no-daemon
 
 # ---------- Runtime stage ----------
 FROM ${RUNTIME_IMAGE}
-RUN addgroup -S app && adduser -S app -G app
-WORKDIR /app
-COPY --from=build /workspace/build/libs/app.jar app.jar
+RUN addgroup -S ag-ai && adduser -S ag-ai -G ag-ai
+WORKDIR /ag-ai
+COPY --from=build /workspace/build/libs/ag-ai.jar ag-ai.jar
 
-USER app
+USER ag-ai
 EXPOSE 8080
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-jar", "/ag-ai/ag-ai.jar"]

@@ -41,7 +41,7 @@ dependencyManagement {
 }
 
 tasks.named('bootJar') {
-    archiveFileName = 'app.jar'
+    archiveFileName = 'ag-ai.jar'
 }
 
 tasks.named('test') {
