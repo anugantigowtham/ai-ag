@@ -1,0 +1,63 @@
+  {
+    "family": "ag-ai",
+    "networkMode": "awsvpc",
+    "requiresCompatibilities": [
+      "FARGATE"
+    ],
+    "cpu": "512",
+    "memory": "1024",
+    "executionRoleArn": "arn:aws:iam::229730639748:role/ecsTaskExecutionRole",
+    "containerDefinitions": [
+      {
+        "name": "ag-ai",
+        "image": "229730639748.dkr.ecr.ap-southeast-2.amazonaws.com/ag-ai:latest",
+        "cpu": 512,
+        "portMappings": [
+          {
+            "containerPort": 8080,
+            "hostPort": 8080,
+            "protocol": "tcp",
+            "name": "ag-ai-8080-tcp",
+            "appProtocol": "http"
+          }
+        ],
+        "essential": true,
+        "environment": [
+          {
+            "name": "PARAMETER_STORE_PATH",
+            "value": "/ag-ai/prod"
+          }
+        ],
+        "secrets": [
+          {
+            "name": "GROQ_API_KEY",
+            "valueFrom": "arn:aws:ssm:ap-southeast-2:229730639748:parameter/ag-ai/prod/spring.ai.openai.api-key"
+          },
+          {
+            "name": "GROQ_MODEL",
+            "valueFrom": "arn:aws:ssm:ap-southeast-2:229730639748:parameter/ag-ai/prod/spring.ai.openai.chat.options.model"
+          }
+        ],
+        "logConfiguration": {
+          "logDriver": "awslogs",
+          "options": {
+            "awslogs-group": "/ecs/ag-ai",
+            "awslogs-create-group": "true",
+            "awslogs-region": "ap-southeast-2",
+            "awslogs-stream-prefix": "ecs"
+          }
+        },
+        "healthCheck": {
+          "command": [
+            "CMD-SHELL",
+            "wget -qO- http://localhost:8080/actuator/health || exit 1"
+          ],
+          "interval": 30,
+          "timeout": 5,
+          "retries": 3,
+          "startPeriod": 60
+        }
+      }
+    ]
+  }
+  
